@@ -84,6 +84,62 @@ input[type="range"].monetary-slider::-moz-range-thumb {
   transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Volume slider in Settings modal */
+input[type="range"].volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].volume-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #1E293B;
+  border: 1px solid #334155;
+}
+
+input[type="range"].volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #10B981;
+  border: 2px solid #0B1120;
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.7);
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+input[type="range"].volume-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+  background: #34D399;
+}
+
+input[type="range"].volume-slider:focus-visible {
+  outline: none;
+}
+
+input[type="range"].volume-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35);
+}
+
+input[type="range"].volume-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #1E293B;
+  border: 1px solid #334155;
+}
+
+input[type="range"].volume-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #10B981;
+  border: 2px solid #0B1120;
+}
+
 @keyframes flowDash {
   to {
     stroke-dashoffset: -24;

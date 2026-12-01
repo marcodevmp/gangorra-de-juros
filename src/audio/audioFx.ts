@@ -9,11 +9,16 @@
 
 const STORAGE_MUSIC_KEY = 'gangorra_music_enabled';
 const STORAGE_SFX_KEY = 'gangorra_sfx_enabled';
+const STORAGE_MUSIC_VOLUME_KEY = 'gangorra_music_volume';
+const DEFAULT_MUSIC_VOLUME = 75;
+// Aos 75% padrão, 0.60 * (0.75^1.4) ≈ 0.401 (2,5x acima do ganho anterior de 0.16), sem distorção até 100%.
+const MAX_MUSIC_MASTER_GAIN = 0.60;
 
 export interface AudioStateSnapshot {
   musicEnabled: boolean;
   sfxEnabled: boolean;
   musicPlaying: boolean;
+  musicVolume: number;
 }
 
 class AudioFXController {
@@ -24,6 +29,7 @@ class AudioFXController {
 
   private musicEnabled: boolean = true;
   private sfxEnabled: boolean = true;
+  private musicVolume: number = DEFAULT_MUSIC_VOLUME;
   private isUnlocked: boolean = false;
   private isPlayingMusic: boolean = false;
   private isTensionActive: boolean = false;
@@ -38,8 +44,15 @@ class AudioFXController {
       try {
         const savedMusic = localStorage.getItem(STORAGE_MUSIC_KEY);
         const savedSfx = localStorage.getItem(STORAGE_SFX_KEY);
+        const savedVol = localStorage.getItem(STORAGE_MUSIC_VOLUME_KEY);
         if (savedMusic !== null) this.musicEnabled = savedMusic === 'true';
         if (savedSfx !== null) this.sfxEnabled = savedSfx === 'true';
+        if (savedVol !== null) {
+          const parsed = Number(savedVol);
+          if (Number.isFinite(parsed)) {
+            this.musicVolume = Math.max(0, Math.min(100, Math.round(parsed)));
+          }
+        }
       } catch {
         // ignore storage errors
       }
@@ -64,7 +77,14 @@ class AudioFXController {
       musicEnabled: this.musicEnabled,
       sfxEnabled: this.sfxEnabled,
       musicPlaying: this.musicEnabled && this.isPlayingMusic,
+      musicVolume: this.musicVolume,
     };
+  }
+
+  private computeTargetMusicGain(): number {
+    if (this.musicVolume <= 0) return 0.0001;
+    const normalized = this.musicVolume / 100;
+    return Math.max(0.0001, MAX_MUSIC_MASTER_GAIN * Math.pow(normalized, 1.4));
   }
 
   private initContext(): AudioContext | null {
@@ -77,7 +97,7 @@ class AudioFXController {
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
 
-      // Barramento da trilha ambiente com filtro passa-baixa suave
+      // Barramento da trilha ambiente com filtro passa-baixa suave e limitador leve anti-clipping
       this.musicFilter = this.ctx.createBiquadFilter();
       this.musicFilter.type = 'lowpass';
       this.musicFilter.frequency.value = 920;
@@ -89,9 +109,17 @@ class AudioFXController {
       this.tensionGain = this.ctx.createGain();
       this.tensionGain.gain.value = 0.0001;
 
+      const compressor = this.ctx.createDynamicsCompressor();
+      compressor.threshold.value = -10;
+      compressor.knee.value = 12;
+      compressor.ratio.value = 3;
+      compressor.attack.value = 0.02;
+      compressor.release.value = 0.2;
+
       this.musicFilter.connect(this.musicMasterGain);
-      this.musicMasterGain.connect(this.ctx.destination);
       this.tensionGain.connect(this.musicMasterGain);
+      this.musicMasterGain.connect(compressor);
+      compressor.connect(this.ctx.destination);
     }
 
     if (this.ctx.state === 'suspended') {
@@ -156,6 +184,24 @@ class AudioFXController {
     return this.sfxEnabled;
   }
 
+  public setMusicVolume(volume: number): void {
+    const clamped = Math.max(0, Math.min(100, Math.round(volume)));
+    this.musicVolume = clamped;
+    try {
+      localStorage.setItem(STORAGE_MUSIC_VOLUME_KEY, String(clamped));
+    } catch {
+      // ignore
+    }
+
+    if (this.ctx && this.musicMasterGain && this.musicEnabled && this.isPlayingMusic) {
+      const now = this.ctx.currentTime;
+      const target = this.computeTargetMusicGain();
+      this.musicMasterGain.gain.cancelScheduledValues(now);
+      this.musicMasterGain.gain.setTargetAtTime(target, now, 0.06);
+    }
+    this.emit();
+  }
+
   /**
    * Ajusta dinâmica da trilha conforme tela e estado crítico dos indicadores.
    */
@@ -181,9 +227,10 @@ class AudioFXController {
     if (this.isPlayingMusic) return;
 
     const now = this.ctx.currentTime;
+    const targetGain = this.computeTargetMusicGain();
     this.musicMasterGain.gain.cancelScheduledValues(now);
     this.musicMasterGain.gain.setValueAtTime(Math.max(0.0001, this.musicMasterGain.gain.value), now);
-    this.musicMasterGain.gain.exponentialRampToValueAtTime(0.16, now + 1.4);
+    this.musicMasterGain.gain.exponentialRampToValueAtTime(targetGain, now + 1.4);
 
     this.isPlayingMusic = true;
     this.stepIndex = 0;
@@ -354,7 +401,7 @@ class AudioFXController {
     osc.frequency.exponentialRampToValueAtTime(780, now + 0.03);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.022, now + 0.008);
+    gain.gain.linearRampToValueAtTime(0.036, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
 
     osc.connect(gain);
@@ -379,7 +426,7 @@ class AudioFXController {
     osc.frequency.exponentialRampToValueAtTime(660, now + 0.055);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.055, now + 0.01);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
 
     osc.connect(gain);
@@ -404,7 +451,7 @@ class AudioFXController {
     osc.frequency.setValueAtTime(baseFreq, now);
     osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, now + 0.032);
 
-    gain.gain.setValueAtTime(0.042, now);
+    gain.gain.setValueAtTime(0.068, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
 
     osc.connect(gain);
@@ -429,7 +476,7 @@ class AudioFXController {
     bodyOsc.frequency.setValueAtTime(165, now);
     bodyOsc.frequency.exponentialRampToValueAtTime(58, now + 0.14);
 
-    bodyGain.gain.setValueAtTime(0.15, now);
+    bodyGain.gain.setValueAtTime(0.22, now);
     bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
 
     bodyOsc.connect(bodyGain);
@@ -443,7 +490,7 @@ class AudioFXController {
     clickOsc.frequency.setValueAtTime(520, now + 0.05);
     clickOsc.frequency.exponentialRampToValueAtTime(310, now + 0.11);
 
-    clickGain.gain.setValueAtTime(0.048, now + 0.05);
+    clickGain.gain.setValueAtTime(0.075, now + 0.05);
     clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
     clickOsc.connect(clickGain);
@@ -470,7 +517,7 @@ class AudioFXController {
       osc.frequency.setValueAtTime(freq, start);
 
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.075, start + 0.015);
+      gain.gain.linearRampToValueAtTime(0.115, start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
 
       osc.connect(gain);

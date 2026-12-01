@@ -393,6 +393,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </button>
           </div>
 
+          {/* Slider Volume da Música (0% a 100%, padrão 75%) */}
+          <div className="rounded-lg bg-[#090E1A] border border-slate-800/90 px-3.5 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="music-volume-slider"
+                className="text-[13.5px] font-medium text-slate-200"
+              >
+                Volume da Música
+              </label>
+              <span className="font-mono text-[13px] font-semibold text-emerald-400 tabular-nums">
+                {audioSnap.musicVolume}%
+              </span>
+            </div>
+            <input
+              id="music-volume-slider"
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={audioSnap.musicVolume}
+              onChange={(e) => {
+                AudioFX.unlockAndStartMusic();
+                AudioFX.setMusicVolume(Number(e.target.value));
+              }}
+              aria-label="Volume da Música Ambiente"
+              className={`volume-slider w-full ${
+                audioSnap.musicEnabled ? 'opacity-100' : 'opacity-60'
+              }`}
+            />
+          </div>
+
           {/* Toggle Efeitos Sonoros (SFX) */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">

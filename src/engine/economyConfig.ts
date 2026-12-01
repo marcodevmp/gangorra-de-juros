@@ -399,36 +399,41 @@ export interface FormulaReference {
 export const ECONOMIC_FORMULAS: FormulaReference[] = [
   {
     title: '1. Equação de Fisher (Juro Real)',
-    equation: 'r = i - π',
-    variables: 'r: Taxa de Juros Real · i: Taxa Básica Nominal · π: Inflação Anualizada Atual',
+    equation: 'Juro Real = Selic − Inflação',
+    variables:
+      'Desconta a inflação da taxa Selic para mostrar o efeito real dos juros. Compara-se ao Juro Neutro (4,50% a.a.): abaixo dele a economia acelera; acima dele, freia.',
     pedagogy:
       'Compara o custo do dinheiro descontada a inflação. A postura monetária depende de r frente ao Juro Neutro (r* = 4,50% a.a.): se r < r*, estimula; se r > r*, contrai.',
   },
   {
     title: '2. Canal do Crédito e Spread Bancário',
-    equation: 'c = i + spread(Dívida, Inflação, Risco)',
-    variables: 'c: Custo Médio do Crédito · spread: Margem de risco bancário',
+    equation: 'Custo do Crédito = Selic + Spread Bancário',
+    variables:
+      'Define quanto custa pegar empréstimos na prática. O Spread Bancário é a margem de risco cobrada pelos bancos e sobe quando a Dívida Pública ou a Inflação fogem do controle.',
     pedagogy:
       'Reage imediatamente à decisão do Comitê. Dívida acima de 70% do PIB e inflação elevada aumentam o prêmio de risco e o spread bancário.',
   },
   {
     title: '3. Demanda Agregada e PIB (Defasagem de 1 Trimestre)',
-    equation: 'PIB_t = 0,42·PIB_{t-1} + 0,58·[g* + 0,54·(r* - r_{t-1}) - freio_crédito - perda_renda]',
-    variables: 'g*: PIB Potencial (2,50%) · (r* - r_{t-1}): Hiato dos juros do trimestre anterior',
+    equation: 'PIB = Ritmo Anterior + Estímulo (Juro Neutro − Juro Real) − Freio do Crédito',
+    variables:
+      'O crescimento parte do ritmo do trimestre anterior: juros reais abaixo do neutro (4,50%) estimulam o consumo no turno seguinte, enquanto crédito caro ou inflação alta reduzem a atividade.',
     pedagogy:
       'Cortar juros abaixo do neutro acelera consumo e investimento no trimestre seguinte; juros muito restritivos ou inflação alta freiam a atividade.',
   },
   {
     title: '4. Curva de Phillips com Inércia (Defasagem de 1 a 2 Trimestres)',
-    equation: 'π_t = π_{t-1} + 0,28·(PIB_{t-1} - g*) + 0,16·(PIB_{t-2} - g*) - 0,24·(r_{t-1} - r*) + ancoragem',
-    variables: 'π_{t-1}: Inércia · (PIB - g*): Hiato do Produto (pressão de demanda)',
+    equation: 'Inflação = Inflação Anterior + Pressão do PIB − Freio dos Juros Reais',
+    variables:
+      'Os preços carregam parte da inflação passada (inércia), sobem quando o PIB cresce acima da capacidade normal (2,50%) e recuam após 1 a 2 trimestres de juros reais elevados.',
     pedagogy:
       'Juros reais acima de r* exercem força desinflacionária clara em 2 a 3 trimestres, reduzindo o hiato do produto e ancorando expectativas.',
   },
   {
     title: '5. Dinâmica da Dívida Pública',
-    equation: 'ΔDívida_t ≈ 0,62·((r_t - PIB_t) / 400)·Dívida_{t-1} - Resultado_Primário_t',
-    variables: '(r - g): Diferencial juro-crescimento · Rolagem gradual conforme maturidade da dívida',
+    equation: 'Variação da Dívida = Peso dos Juros (Juro Real − PIB) − Resultado Primário',
+    variables:
+      'Mede o avanço da dívida em relação ao tamanho da economia: se o Juro Real superar o crescimento do PIB, os juros fazem a dívida crescer mais rápido do que a arrecadação (Resultado Primário) consegue abater.',
     pedagogy:
       'Juros reais altos aumentam o custo de rolagem, enquanto o crescimento do PIB eleva a arrecadação tributária e dilui a razão Dívida/PIB.',
   },
